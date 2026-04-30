@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<title>Movie Matcher</title>
+
+<style>
+
+/* =========================
+   GLOBAL
+========================= */
+
+body {
+    margin:0;
+    font-family: Arial, sans-serif;
+    background:#0b0b0f;
+    color:white;
+    overflow-x:hidden;
+}
+
+/* =========================
+   NAV
+========================= */
+
+.nav {
+    display:flex;
+    justify-content:space-around;
+    padding:15px;
+    background:#151520;
+    position:sticky;
+    top:0;
+}
+
+.nav button {
+    background:none;
+    border:none;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.nav button:hover {
+    transform:scale(1.1);
+    color:#ff3b6b;
+}
+
+/* =========================
+   SECTIONS
+========================= */
+
+.section {
+    display:none;
+    padding:20px;
+    animation:fadeIn 0.4s ease;
+}
+
+.active { display:block; }
+
+@keyframes fadeIn {
+    from {opacity:0; transform:translateY(10px);}
+    to {opacity:1; transform:translateY(0);}
+}
+
+/* =========================
+   FILMS LAYOUT
+========================= */
+
+.container {
+    display:flex;
+}
+
+.sidebar {
+    width:200px;
+    background:#161625;
+    padding:10px;
+    height:100vh;
+}
+
+.sidebar button {
+    width:100%;
+    padding:8px;
+    margin:5px 0;
+    background:#222;
+    border:none;
+    color:white;
+    cursor:pointer;
+    border-radius:6px;
+    transition:0.2s;
+}
+
+.sidebar button:hover {
+    background:#ff3b6b;
+}
+
+.main {
+    flex:1;
+    padding:20px;
+}
+
+#search {
+    width:70%;
+    padding:10px;
+    border-radius:8px;
+    border:none;
+    margin-bottom:15px;
+}
+
+/* =========================
+   RESET BUTTON 
+========================= */
+
+.resetBtn {
+    padding:8px 15px;
+    margin-bottom:10px;
+    background:#ff3b6b;
+    border:none;
+    color:white;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.resetBtn:hover {
+    transform:scale(1.05);
+    background:#ff5c85;
+}
+
+/* =========================
+   MOVIE CARDS GRID
+========================= */
+
+.movie {
+    display:inline-block;
+    width:140px;
+    margin:10px;
+    background:#1b1b2a;
+    border-radius:10px;
+    overflow:hidden;
+    transform:translateY(0);
+    transition:0.3s;
+}
+
+.movie:hover {
+    transform:translateY(-5px);
+}
+
+.movie img {
+    width:100%;
+    height:200px;
+    object-fit:cover;
+}
+
+/* =========================
+   SWIPE AREA
+========================= */
+
+#cardArea {
+    width:100%;
+    height:500px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+/* CARD STACK EFFECT */
+.card {
+    width:280px;
+    height:400px;
+    background:#1c1c2b;
+    border-radius:20px;
+    position:absolute;
+    box-shadow:0 20px 40px rgba(0,0,0,0.5);
+    transition:transform 0.3s ease, opacity 0.3s ease;
+    overflow:hidden;
+}
+
+.card img {
+    width:100%;
+    height:320px;
+    object-fit:cover;
+}
+
+.card h3 {
+    text-align:center;
+}
+
+/* swipe animation glow */
+.likeGlow {
+    background:rgb(29, 237, 2);
+}
+
+.dislikeGlow {
+    background:rgba(249, 0, 0, 0.982);
+}
+
+/* =========================
+   START SCREEN
+========================= */
+
+.startScreen {
+    text-align:center;
+    margin-top:100px;
+}
+
+.startBtn {
+    padding:15px 30px;
+    font-size:18px;
+    border:none;
+    background:#ff3b6b;
+    color:white;
+    border-radius:10px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.startBtn:hover {
+    transform:scale(1.1);
+}
+
+/* =========================
+   MATCH OVERLAY
+========================= */
+
+#overlay {
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:black;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    font-size:30px;
+    z-index:999;
+}
+
+/* pulse animation */
+@keyframes pulse {
+    0% {transform:scale(1);}
+    50% {transform:scale(1.2);}
+    100% {transform:scale(1);}
+}
+
+/* =========================
+   MATCH LIST
+========================= */
+
+#matches {
+    padding:20px;
+    font-size:18px;
+}
+
+/* =========================
+   PASS DEVICE SCREEN
+========================= */
+
+#passScreen {
+    display:none;
+    text-align:center;
+    margin-top:120px;
+    font-size:22px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<div class="nav">
+    <button onclick="show('films')">🎬 Films</button>
+    <button onclick="show('find')">🔥 Find</button>
+    <button onclick="show('matchesPage')">❤️ Matches</button>
+</div>
+
+<!-- =========================
+     FILMS
+========================= -->
+<div id="films" class="section active">
+
+<div class="container">
+
+    <div class="sidebar">
+    <button onclick="filter('All')">All</button>
+    <button onclick="filter('Marvel')">Marvel</button>
+    <button onclick="filter('Cartoon')">Cartoon</button>
+    <button onclick="filter('DC')">DC</button>
+    <button onclick="filter('Horror')">Horror</button>
+    <button onclick="filter('Romance')">Romance</button>
+    <button onclick="filter('Fantasy')">Fantasy</button>
+    <button onclick="filter('Sci-Fi')">Sci-Fi</button>
+</div>
+
+<div class="main">
+
+    <button class="resetBtn" onclick="resetMovies()">🔄 Reset výber</button>
+
+    <input id="search" oninput="render()" placeholder="Search...">
+    <div id="list"></div>
+
+</div>
+
+</div>
+</div>
+
+<!-- =========================
+     FIND (SWIPE)
+========================= -->
+<div id="find" class="section">
+
+<div class="startScreen" id="startScreen">
+    <h2 id="modeText">User 1 ready</h2>
+    <button class="startBtn" onclick="start()">START</button>
+</div>
+
+<div id="passScreen">
+    <h2>👉 Pass device to next user</h2>
+    <button class="startBtn" onclick="start()">START USER 2</button>
+</div>
+
+<div id="cardArea"></div>
+
+</div>
+
+<!-- =========================
+     MATCHES
+========================= -->
+<div id="matchesPage" class="section">
+    <h2>❤️ Matches</h2>
+    <div id="matches"></div>
+</div>
+
+<!-- OVERLAY -->
+<div id="overlay"></div>
+
+<script>
+
+/* =========================
+   MOVIES
+========================= */
+
+const movies = [
+
+/* =========================
+   MARVEL
+========================= */
+
+{t:"Iron Man (2008)",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/78lPtwv72eTNqFW9COBYI0dWDJa.jpg"},
+{t:"Iron Man 2",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/6WBeq4fCfn7AN0o21W9qNcRF2l9.jpg"},
+{t:"Iron Man 3",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/7c7yY3v7l9kG8V9z2b3a.jpg"},
+
+{t:"Thor",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/prSfAi1xGrhLQNxVSUFh61xQ4Qy.jpg"},
+{t:"Thor: The Dark World",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/b6ZJZHUdMEFECvGiDpJjlfUWela.jpg"},
+{t:"Thor: Ragnarok",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/j3Z3Xktm2x4.jpg"},
+{t:"Thor: Love and Thunder",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/pIkRyD18kl4FhoCNQuWxWu5cBLM.jpg"},
+
+{t:"Captain America: The First Avenger",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/vSNxAJTlD0r02V9sPYpOjqDZXUK.jpg"},
+{t:"Captain America: The Winter Soldier",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/5TQ6YDmymBpnF005OyoB7ohZps9.jpg"},
+{t:"Captain America: Civil War",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/rAGiXaUfPzY7CDEyNKUofk3Kw2e.jpg"},
+
+{t:"The Avengers",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/RYMX2wcKCBAr24UyPD7xwmjaTn.jpg"},
+{t:"Avengers: Age of Ultron",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/4ssDuvEDkSArWEdyBl2X5EHvYKU.jpg"},
+{t:"Avengers: Infinity War",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg"},
+{t:"Avengers: Endgame",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg"},
+
+{t:"Black Panther",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg"},
+{t:"Doctor Strange",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/uGBVj3bEbCoZbDjjl9wTxcygko1.jpg"},
+{t:"Spider-Man: Homecoming",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/c24sv2weTHPsmDa7jEMN0m2P3RT.jpg"},
+{t:"Spider-Man: Far From Home",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/4q2MmK0n5kQ6yF5x9k7l.jpg"},
+{t:"Spider-Man: No Way Home",c:"Marvel",i:"https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg"},
+
+/* =========================
+   DC
+========================= */
+
+{t:"Man of Steel",c:"DC",i:"https://image.tmdb.org/t/p/w500/8i6ZDk97Vyh0jHohMG4vFeFuKJh.jpg"},
+{t:"Batman v Superman",c:"DC",i:"https://image.tmdb.org/t/p/w500/cGOPbv9wA5gEejkUN892JrveARt.jpg"},
+{t:"Suicide Squad",c:"DC",i:"https://image.tmdb.org/t/p/w500/34dxtTxMHGKw1T6rS9iTSTs1aIM.jpg"},
+{t:"Wonder Woman",c:"DC",i:"https://image.tmdb.org/t/p/w500/imekS7f1OuHyUP2LAiTEM0zBzUz.jpg"},
+{t:"Aquaman",c:"DC",i:"https://image.tmdb.org/t/p/w500/9QusGjxcYvfPD1THg6oW3RLeNn7.jpg"},
+{t:"The Batman",c:"DC",i:"https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg"},
+{t:"Joker",c:"DC",i:"https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg"},
+
+/* =========================
+   Cartoon
+========================= */
+
+{t:"Frozen",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/jIjdFXKUNtdf1bwqMrhearpyjMj.jpg"},
+{t:"Frozen II",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/mINJaa34MtknCYl5AjtNJzWj8cD.jpg"},
+{t:"Shrek",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/iB64vpL3dIObOtMZgX3RqdVdQDc.jpg"},
+{t:"Shrek 2",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/2yYP0PQjG8zVqturh1BAqu2Tixl.jpg"},
+{t:"Shrek the Third",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/6L8mU5p.jpg"},
+{t:"Shrek Forever After",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/bH2.jpg"},
+{t:"Cinderella",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/4nssBcQUBadCTBjrAkX46mVEKts.jpg"},
+{t:"Snow White and the Seven Dwarfs",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/9Qe3h2.jpg"},
+{t:"Beauty and the Beast",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/7oCAPOphDKpIaxTrnukmDrZ4XZb.jpg"},
+{t:"Sleeping Beauty",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/5zvtb0F.jpg"},
+{t:"The Little Mermaid",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/7hT1c.jpg"},
+{t:"Aladdin",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/3iYQTLGoy7QnjcUYRJy4YrAgGvp.jpg"},
+{t:"Tangled",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/ynXoOxmDHNQ4UAy0oU6avW71HVW.jpg"},
+{t:"Moana",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/9tzN8sPbyod2dsa0lwuvrwBDWra.jpg"},
+{t:"Mulan",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/8.jpg"},
+{t:"Pocahontas",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/9.jpg"},
+{t:"Brave",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/4V.jpg"},
+{t:"The Princess and the Frog",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/5C.jpg"},
+{t:"Peter Pan",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/6D.jpg"},
+{t:"Pinocchio",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/7E.jpg"},
+{t:"Dumbo",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/8F.jpg"},
+{t:"Bambi",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/9G.jpg"},
+{t:"101 Dalmatians",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/1H.jpg"},
+{t:"The Lion King",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/sKCr78MXSLixwmZ8DyJLrpMsd15.jpg"},
+{t:"The Jungle Book",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/9m.jpg"},
+{t:"Coco",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/gGEsBPAijhVUFoiNpgZXqRVWJt2.jpg"},
+{t:"Encanto",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/4j0PNHkMr5ax3IA8tjtxcmPU3QT.jpg"},
+{t:"Zootopia",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/hlK0e0wAQ3VLuJcsfI3RjgD5B6S.jpg"},
+{t:"Raya and the Last Dragon",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/5K5f6.jpg"},
+{t:"The Princess Bride",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/6N.jpg"},
+{t:"Maleficent",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/b0.jpg"},
+{t:"Maleficent: Mistress of Evil",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/7K.jpg"},
+{t:"Ella Enchanted",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/8L.jpg"},
+{t:"Into the Woods",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/9M.jpg"},
+{t:"Hansel and Gretel",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/1N.jpg"},
+{t:"Jack the Giant Slayer",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/2O.jpg"},
+{t:"Stardust",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/3P.jpg"},
+{t:"The Nutcracker and the Four Realms",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/4Q.jpg"},
+{t:"The Wizard of Oz",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/5R.jpg"},
+{t:"Alice in Wonderland",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/6S.jpg"},
+{t:"Alice Through the Looking Glass",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/7T.jpg"},
+{t:"Cinderella (2015)",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/2i0J.jpg"},
+{t:"Beauty and the Beast (2017)",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/hKegSKIDep2ewJWPUQD7u0KqFIp.jpg"},
+{t:"The Swan Princess",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/8U.jpg"},
+{t:"Thumbelina",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/9V.jpg"},
+{t:"The Secret of NIMH",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/1W.jpg"},
+{t:"Coraline",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/4a1.jpg"},
+{t:"The NeverEnding Story",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/5b2.jpg"},
+{t:"Once Upon a Time",c:"Cartoon",i:"https://image.tmdb.org/t/p/w500/6c3.jpg"},
+
+
+/* =========================
+   PIRATES OF CARIBBEAN
+========================= */
+
+{t:"Pirates of the Caribbean: The Curse of the Black Pearl",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/z8onk7LV9Mmw6zKz4hT6pzzM6r.jpg"},
+{t:"Pirates of the Caribbean: Dead Man's Chest",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/l3peI54mf6Z9EBSvS3UdMqsX5j0.jpg"},
+{t:"Pirates of the Caribbean: At World's End",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/bXb00CkHNi3neMjcJpKjYq0d4kK.jpg"},
+{t:"Pirates of the Caribbean: On Stranger Tides",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/keGfSvCmYj7CvdRx36OdVrAEibE.jpg"},
+{t:"Pirates of the Caribbean: Dead Men Tell No Tales",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/pkwB4v2oUojrQxJX9Xq4c.jpg"},
+
+/* =========================
+   HARRY POTTER + FANTASTIC BEASTS
+========================= */
+
+{t:"Harry Potter 1",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/wuMc08IPKEatf9rnMNXvIDxqP4W.jpg"},
+{t:"Harry Potter 2",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/sdEOH0992YZ0QSxgXNIGLq1ToUi.jpg"},
+{t:"Harry Potter 3",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/6sASqcdrEHXxUhA3nFpjrRecPD2.jpg"},
+{t:"Harry Potter 4",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/fECBtHlr0RB3foNHDiCBXeg9Bv9.jpg"},
+{t:"Harry Potter 5",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/5aOyriWkPec0zUDxmHFP9qMmBaj.jpg"},
+{t:"Harry Potter 6",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/o2j49x3HYJC2jX7y4b5.jpg"},
+{t:"Harry Potter 7 Part 1",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/iGoXIpQb7Pot00EEdwpwPajheZ5.jpg"},
+{t:"Harry Potter 7 Part 2",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/c54HpQmuwXjHq0k7F3.jpg"},
+
+{t:"Fantastic Beasts 1",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/4p5xOqR3Z6.jpg"},
+{t:"Fantastic Beasts 2",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/olxpyq9kJAZ2NU1siLshhhXEPR7.jpg"},
+{t:"Fantastic Beasts 3",c:"Fantasy",i:"https://image.tmdb.org/t/p/w500/7Q8fR9a.jpg"},
+
+/* =========================
+   HORROR (20)
+========================= */
+
+{t:"The Exorcist",c:"Horror",i:"https://image.tmdb.org/t/p/w500/4ucLGcXVVSVnsfkGtbLY4XAius8.jpg"},
+{t:"Hereditary",c:"Horror",i:"https://image.tmdb.org/t/p/w500/4GFPuL14eXi66V96xBWY73Y9PfR.jpg"},
+{t:"The Conjuring",c:"Horror",i:"https://image.tmdb.org/t/p/w500/wVYREutTvI2tmxr6ujrHT704wGF.jpg"},
+{t:"The Conjuring 2",c:"Horror",i:"https://image.tmdb.org/t/p/w500/zEqyD0SBt6HL7W9JQoWwtd5Do1T.jpg"},
+{t:"Annabelle",c:"Horror",i:"https://image.tmdb.org/t/p/w500/8i6ZDk97Vyh0jHohMG4vFeFuKJh.jpg"},
+{t:"IT",c:"Horror",i:"https://image.tmdb.org/t/p/w500/9E2y5Q7WlCVNEhP5GiVTjhEhx1o.jpg"},
+{t:"IT Chapter Two",c:"Horror",i:"https://image.tmdb.org/t/p/w500/zfE0R94v1x7e2.jpg"},
+{t:"A Quiet Place",c:"Horror",i:"https://image.tmdb.org/t/p/w500/nAU74GmpUk7t5iklEp3bufwDq4n.jpg"},
+{t:"The Ring",c:"Horror",i:"https://image.tmdb.org/t/p/w500/6e6Nv2n1kF9.jpg"},
+{t:"Insidious",c:"Horror",i:"https://image.tmdb.org/t/p/w500/1egpB3J5.jpg"},
+{t:"Sinister",c:"Horror",i:"https://image.tmdb.org/t/p/w500/lQ6N5.jpg"},
+{t:"Halloween",c:"Horror",i:"https://image.tmdb.org/t/p/w500/5qG2.jpg"},
+{t:"Scream",c:"Horror",i:"https://image.tmdb.org/t/p/w500/1a6K.jpg"},
+{t:"The Babadook",c:"Horror",i:"https://image.tmdb.org/t/p/w500/2jK6.jpg"},
+
+/* =========================
+   ROMANCE (20)
+========================= */
+
+{t:"Titanic",c:"Romance",i:"https://upload.wikimedia.org/wikipedia/en/1/18/Titanic_%281997_film%29_poster.png"},
+{t:"The Notebook",c:"Romance",i:"https://image.tmdb.org/t/p/w500/4b3X6Q.jpg"},
+{t:"La La Land",c:"Romance",i:"https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg"},
+{t:"Pride & Prejudice",c:"Romance",i:"https://image.tmdb.org/t/p/w500/9GJ2Q.jpg"},
+{t:"Me Before You",c:"Romance",i:"https://image.tmdb.org/t/p/w500/Ia3.jpg"},
+{t:"The Fault in Our Stars",c:"Romance",i:"https://image.tmdb.org/t/p/w500/ep7.jpg"},
+{t:"Twilight",c:"Romance",i:"https://image.tmdb.org/t/p/w500/6L5.jpg"},
+{t:"New Moon",c:"Romance",i:"https://image.tmdb.org/t/p/w500/4q8.jpg"},
+{t:"Eclipse",c:"Romance",i:"https://image.tmdb.org/t/p/w500/3d8.jpg"},
+{t:"Crazy Rich Asians",c:"Romance",i:"https://image.tmdb.org/t/p/w500/fQq1.jpg"},
+{t:"10 Things I Hate About You",c:"Romance",i:"https://image.tmdb.org/t/p/w500/3r8.jpg"},
+{t:"Notting Hill",c:"Romance",i:"https://image.tmdb.org/t/p/w500/5d1.jpg"},
+{t:"Pretty Woman",c:"Romance",i:"https://image.tmdb.org/t/p/w500/6e2.jpg"},
+{t:"Before Sunrise",c:"Romance",i:"https://image.tmdb.org/t/p/w500/7f3.jpg"},
+
+/* =========================
+   SCI-FI BONUS
+========================= */
+
+/* =========================
+   SCI-FI (FULL LIST)
+========================= */
+
+{t:"Interstellar",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/rAiYTfKGqDCRIIqoNMq72ZyZ3l7.jpg"},
+{t:"Inception",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/edv5CZvWj09upOsy2Y6IwDhK8bt.jpg"},
+{t:"The Matrix",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg"},
+{t:"Avatar",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/jRXYjXNq0Cs2TcJjLkki24MLp7u.jpg"},
+
+{t:"Blade Runner 2049",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg"},
+{t:"Dune (2021)",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg"},
+{t:"Dune: Part Two",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg"},
+{t:"Arrival",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg"},
+{t:"Edge of Tomorrow",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/uUHvlkLavotfGsNtosDy8ShsIYF.jpg"},
+{t:"Oblivion",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/eO3r38fwnhb58M1YgcjQBd3VNcp.jpg"},
+
+{t:"Passengers",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/5EW4TR3fWEqpKsWysNcBMtz9Sgp.jpg"},
+{t:"The Martian",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/5aGhaIHYuQbqlHWvWYqMCnj40y2.jpg"},
+{t:"Gravity",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/kZ2nZw8D681aphje8NJi8EfbL1U.jpg"},
+{t:"Elysium",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/tHkjoAxmhp3Eau1h0Ir7maKMwuz.jpg"},
+
+{t:"Ex Machina",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/9goPE2e6cCyQ1baR8pFz1C8g0nV.jpg"},
+{t:"Annihilation",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/h9cqRr3jQ8iD1M8j2Y6z3Y0JVp8.jpg"},
+{t:"Moon",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/8tB8dT8Jqv1p6sC6p9m2sKz7k9O.jpg"},
+{t:"Sunshine",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/9z9gkK8LhF9YzXq9b8r2j7q5l6.jpg"},
+{t:"Ad Astra",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/xBHvZcjRiWyobQ9kxBhO6B2dtRI.jpg"},
+
+{t:"Ready Player One",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/pU1ULUq8D3iRxl1fdX2lZIzdHuI.jpg"},
+{t:"Alita: Battle Angel",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/xRWht48C2V8XNfzvPehyClOvDni.jpg"},
+{t:"I, Robot",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/7D430eqZj8y3oVkLFfsWXGRcpEG.jpg"},
+{t:"Minority Report",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/1HNkf6WOs2tJj8sH9nWlV7y7v9R.jpg"},
+{t:"Total Recall",c:"Sci-Fi",i:"https://image.tmdb.org/t/p/w500/8hP9D6R9r7yF7QF5s6v9d3F9l1N.jpg"}
+
+];
+
+let category="All";
+
+/* =========================
+   STATE
+========================= */
+
+let selected = JSON.parse(localStorage.getItem("selected") || "[]");
+let user1=[], user2=[];
+let phase=1;
+let index=0;
+let state="idle"; // idle | swiping | pass
+
+/* =========================
+   NAV
+========================= */
+
+function show(id){
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+/* =========================
+   FILTER
+========================= */
+
+function filter(c){
+    category=c;
+    render();
+}
+
+/* =========================
+   RESET MOVIES
+========================= */
+
+function resetMovies(){
+    selected = [];
+    localStorage.removeItem("selected");
+    render();
+}
+
+/* =========================
+   RENDER LIST
+========================= */
+
+function render(){
+    let q=document.getElementById("search").value.toLowerCase();
+
+    let filtered = movies.filter(m =>
+        (category==="All" || m.c===category) &&
+        m.t.toLowerCase().includes(q)
+    );
+
+    document.getElementById("list").innerHTML =
+    filtered.map(m=>`
+        <div class="movie">
+            <img src="${m.i}">
+            <div>${m.t}</div>
+            ${
+                selected.includes(m.t)
+                ? `<button onclick="removeMovie('${m.t}')">❌</button>`
+                : `<button onclick="addMovie('${m.t}')">➕</button>`
+            }
+        </div>
+    `).join("");
+}
+
+function addMovie(t){
+    if(!selected.includes(t)){
+        selected.push(t);
+        save();
+    }
+    render();
+}
+
+function removeMovie(t){
+    selected = selected.filter(x=>x!==t);
+    save();
+    render();
+}
+
+function save(){
+    localStorage.setItem("selected", JSON.stringify(selected));
+}
+
+/* =========================
+   START FLOW
+========================= */
+
+function start(){
+
+    if(state==="idle" || state==="pass"){
+        state="swiping";
+        index=0;
+
+        document.getElementById("startScreen").style.display="none";
+        document.getElementById("passScreen").style.display="none";
+
+        document.getElementById("cardArea").innerHTML="";
+        document.getElementById("cardArea").style.display="flex";
+
+        document.getElementById("modeText").innerText =
+            "User " + phase + " swiping";
+
+        setTimeout(()=>{
+            showCard();
+        },50);
+    }
+}
+
+/* =========================
+   CARD SYSTEM
+========================= */
+
+function showCard(){
+
+    if(!selected || selected.length===0){
+        document.getElementById("cardArea").innerHTML =
+            "<h2>No movies selected</h2>";
+        return;
+    }
+
+    if(index>=selected.length){
+
+        if(phase===1){
+            phase=2;
+            state="pass";
+
+            document.getElementById("cardArea").innerHTML="";
+            document.getElementById("passScreen").style.display="block";
+            return;
+        }
+
+        finish();
+        return;
+    }
+
+ let m = movies.find(x=>x.t===selected[index]);
+
+if(!m){
+    index++;
+    setTimeout(showCard,0);
+    return;
+}
+
+document.getElementById("cardArea").innerHTML=`
+    <div class="card" id="card">
+        <img src="${m.i}">
+        <h3>${m.t}</h3>
+    </div>
+`;
+
+swipe(m.t);
+}
+
+/* =========================
+   SWIPE ANIMATION
+========================= */
+
+function swipe(title){
+
+    let card=document.getElementById("card");
+
+    let startX=0, diff=0;
+
+    card.onpointerdown=(e)=>{
+        startX=e.clientX;
+        card.setPointerCapture(e.pointerId);
+    };
+
+    card.onpointermove=(e)=>{
+        if(!startX) return;
+
+        diff=e.clientX-startX;
+
+        card.style.transform=
+            `translateX(${diff}px) rotate(${diff/12}deg)`;
+    };
+
+    card.onpointerup=()=>{
+
+    let validSwipe = false;
+
+    if(diff>120){
+        vote(title,true);
+        animateOut(300);
+        validSwipe = true;
+    }
+    else if(diff<-120){
+        vote(title,false);
+        animateOut(-300);
+        validSwipe = true;
+    }
+    else{
+        card.style.transform="none";
+    }
+
+    if(validSwipe){
+        index++;
+    }
+
+    startX=0;
+    diff=0;
+
+    setTimeout(showCard,200);
+};
+}
+
+/* =========================
+   ANIMATION OUT
+========================= */
+
+function animateOut(x){
+    let card=document.getElementById("card");
+    card.style.transition="0.2s";
+    card.style.transform=`translateX(${x}px) rotate(${x/10}deg)`;
+}
+
+/* =========================
+   VOTE
+========================= */
+
+function vote(title,like){
+
+    let arr = phase===1 ? user1 : user2;
+    arr.push({title,like});
+}
+
+/* =========================
+   FINISH + MATCH
+========================= */
+
+function finish(){
+
+    let matches = user1.filter(u1 =>
+    u1.like &&
+    user2.some(u2 => u2.title === u1.title && u2.like)
+);
+
+    document.getElementById("cardArea").innerHTML="";
+
+    document.getElementById("matches").innerHTML =
+        matches.map(m=>"🔥 "+m.title).join("")
+        || "No matches";
+
+    document.getElementById("overlay").style.display="flex";
+    document.getElementById("overlay").innerHTML=`
+        ❤️ MATCH COMPLETE<br>
+        <div style="font-size:18px;margin-top:10px;">
+            ${matches.length} matches
+        </div>
+        <button onclick="closeOverlay()" style="margin-top:20px;padding:10px;">
+            OK
+        </button>
+    `;
+}
+
+function closeOverlay(){
+    document.getElementById("overlay").style.display="none";
+}
+
+render();
+
+</script>
+
+</body>
+</html>
